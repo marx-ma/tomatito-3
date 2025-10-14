@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mi Tomatito — Juegos</title>
+<style>
+:root{--bg:#fff0f6;--panel:#fff;--accent:#ff8fb6;--accent-2:#ffcce0;--muted:#f7f0f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI', Roboto, system-ui, -apple-system, 'Helvetica Neue', Arial;background:linear-gradient(180deg,var(--bg),#fff);color:#333}
+header{padding:20px;text-align:center;background:linear-gradient(90deg,var(--accent-2),#fff);position:relative}
+header h1{margin:0;font-size:24px;color:#7a0230;font-family:cursive}
+header p{margin:6px 0 0 0;color:#7a0230;opacity:.9}
+nav{display:flex;gap:8px;justify-content:center;padding:14px;flex-wrap:wrap}
+.tab{background:transparent;border:1px solid transparent;padding:8px 12px;border-radius:12px;cursor:pointer}
+.tab.active{background:var(--accent);color:white;box-shadow:0 6px 18px rgba(255,143,182,.14)}
+main{max-width:1000px;margin:18px auto;padding:16px}
+.panel{background:var(--panel);border-radius:14px;padding:16px;box-shadow:0 8px 20px rgba(122,2,48,.06);margin-bottom:16px;display:none}
+.panel.active{display:block;}
+h2{margin:0 0 8px 0;font-family:cursive;color:#7a0230}
+.muted{color:#7a0230;opacity:.8}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:white;border:none;padding:10px 14px;border-radius:12px;cursor:pointer}
+.small{padding:6px 10px;border-radius:10px}
+#paintCanvas,#puzzleCanvas{border-radius:12px;border:6px solid var(--accent-2);background:white;display:block;margin:10px auto;touch-action:none}
+.color-swatch{width:32px;height:32px;border-radius:8px;border:2px solid #fff;box-shadow:0 4px 8px rgba(0,0,0,.06);cursor:pointer}
+.color-swatch.selected{border-color:#7a0230;}
+.heart{position:fixed;pointer-events:none;font-size:22px;color:var(--accent);opacity:.9;animation:floatHearts linear infinite}
+@keyframes floatHearts{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(-260px) scale(.6);opacity:0}}
+img.optionImg{width:80px; cursor:pointer; border-radius:10px; border:2px solid transparent;}
+img.optionImg.selected{border-color:#ff8fb6;}
+#puzzlePieces{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;}
+#puzzlePieces canvas{border:2px solid #ff8fb6;border-radius:8px;cursor:grab;}
+@media (max-width:800px){.row{flex-direction:column;align-items:stretch}}
+</style>
+</head>
+<body>
+<header>
+<h1>Mi Lindo Tomatito</h1>
+<p>Juegos tiernos para ti — 🎀 pastel, corazones y mucha ternura</p>
+</header>
+
+<nav id="tabs">
+<button class="tab active" data-target="quiz">Preguntas</button>
+<button class="tab" data-target="pintar">Pintar 🎨</button>
+<button class="tab" data-target="rompecabezas">Rompecabezas 🧩</button>
+</nav>
+
+<main>
+<!-- QUIZ -->
+<section id="quiz" class="panel active">
+<h2>Quiz romántico</h2>
+<p class="muted">Responde las preguntas sobre su historia juntos. Modo: respuesta abierta.</p>
+<div id="quizPlay"></div>
+<div style="margin-top:12px" class="row">
+<button class="btn" onclick="startQuiz()">Comenzar quiz</button>
+<button class="btn" style="background:#ffa3c7" onclick="resetQuiz()">Reiniciar</button>
+</div>
+</section>
+
+<!-- PINTAR -->
+<section id="pintar" class="panel">
+<h2>Pintar sobre tu imagen</h2>
+<p class="muted">Elige la imagen de fondo y dibuja encima con pinceles.</p>
+<div class="row" id="paintOptions">
+<img src="blanco.png" class="optionImg" onclick="selectPaintImage(this)">
+<img src="foto2.png" class="optionImg" onclick="selectPaintImage(this)">
+<img src="gojo.png" class="optionImg" onclick="selectPaintImage(this)">
+</div>
+
+<div class="row" style="margin-top:12px;" id="colorPalette">
+<div class="color-swatch" style="background:#ff8fb6;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#ff0000;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#ff9900;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#ffff00;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#00ff00;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#00cccc;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#0000ff;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#800080;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#000000;" onclick="selectColor(this)"></div>
+<div class="color-swatch" style="background:#ffffff;" onclick="selectColor(this)"></div>
+</div>
+
+<div class="row controls" style="margin-top:8px;">
+<label class="small">Tamaño: <input id="brushSize" type="range" min="2" max="40" value="8" /></label>
+<button class="btn small" onclick="modeErase()">Borrador</button>
+<button class="btn small" onclick="clearCanvas()">Limpiar</button>
+</div>
+
+<canvas id="paintCanvas" width="800" height="500"></canvas>
+</section>
+
+<!-- ROMPECABEZAS -->
+<section id="rompecabezas" class="panel">
+<h2>Rompecabezas con tu foto</h2>
+<p class="muted">Arrastra las piezas hacia el canvas y encájalas en su posición correcta.</p>
+
+<div class="row" id="puzzleOptions">
+<img src="rompe1.png" class="optionImg" onclick="selectPuzzleImage(this)">
+<img src="rompe2.png" class="optionImg" onclick="selectPuzzleImage(this)">
+<img src="rompe3.png" class="optionImg" onclick="selectPuzzleImage(this)">
+</div>
+
+<div class="row controls">
+<label class="small">Filas: <input id="puzzleRows" type="number" min="2" max="6" value="3" /></label>
+<label class="small">Columnas: <input id="puzzleCols" type="number" min="2" max="6" value="3" /></label>
+<button class="btn small" onclick="createPuzzle()">Crear rompecabezas</button>
+</div>
+
+<canvas id="puzzleCanvas" width="480" height="480" style="border:2px solid #ff8fb6; border-radius:12px;"></canvas>
+<div id="puzzlePieces"></div>
+</section>
+</main>
+
+<audio id="bgMusic" src="musica.mp3" loop></audio>
+
+<script>
+// ===== Tabs =====
+document.querySelectorAll('.tab').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+    document.getElementById(b.dataset.target).classList.add('active');
+  });
+});
+
+// ===== Hearts =====
+function spawnHeart(){ 
+  const h=document.createElement('div'); 
+  h.className='heart'; 
+  h.textContent='❤'; 
+  h.style.left = Math.random()*90 + '%'; 
+  h.style.fontSize = (14+Math.random()*28)+'px'; 
+  h.style.animationDuration = (3+Math.random()*3)+'s'; 
+  document.body.appendChild(h); 
+  setTimeout(()=>h.remove(),5000); 
+}
+setInterval(spawnHeart,900);
+
+// ===== QUIZ =====
+const questions=[
+  {q:'¿Dónde nos conocimos?',a:'tiktok'},
+  {q:'¿Cuál fue nuestro primer mensaje?',a:'holaa'},
+  {q:'¿Qué hicimos en nuestra primera videollamada?',a:'vimos películas y karaoke'}
+];
+const quizPlay=document.getElementById('quizPlay');
+function startQuiz(){
+  let i=0,score=0;
+  function next(){
+    if(i>=questions.length){
+      quizPlay.innerHTML=`<div style="font-weight:700;color:#7a0230">Resultado: ${score}/${questions.length}</div>`;
+      return;
+    }
+    const cur=questions[i];
+    quizPlay.innerHTML=`<div><strong>${cur.q}</strong></div><div style="margin-top:8px" class='row'><input id='ans' placeholder='Tu respuesta' style='padding:8px;border-radius:8px' /><button class='btn' onclick='submitAns()'>Enviar</button></div>`;
+  }
+  window.submitAns=function(){
+    const v=document.getElementById('ans').value.trim().toLowerCase();
+    if(!v) return alert('Escribe una respuesta');
+    if(v.includes(questions[i].a)) score++;
+    i++; next();
+  }
+  next();
+}
+function resetQuiz(){ quizPlay.innerHTML=''; }
+
+// ===== PAINT =====
+const paintCanvas=document.getElementById('paintCanvas');
+const pctx=paintCanvas.getContext('2d');
+let drawing=false, brushColor='#ff8fb6', brushSize=8, eraser=false, baseImage=null;
+
+function selectPaintImage(imgElem){
+  document.querySelectorAll('#paintOptions img').forEach(i=>i.classList.remove('selected'));
+  imgElem.classList.add('selected');
+  const img=new Image();
+  img.onload=function(){
+    paintCanvas.width=img.width;
+    paintCanvas.height=img.height;
+    pctx.clearRect(0,0,paintCanvas.width,paintCanvas.height);
+    pctx.drawImage(img,0,0,paintCanvas.width,paintCanvas.height);
+    baseImage=img;
+  }
+  img.src=imgElem.src;
+}
+
+function selectColor(elem){
+  document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));
+  elem.classList.add('selected');
+  brushColor=elem.style.background;
+  eraser=false;
+}
+
+document.getElementById('brushSize').addEventListener('input', e=>brushSize=e.target.value);
+
+function getPos(e){
+  const r=paintCanvas.getBoundingClientRect();
+  if(e.touches) e=e.touches[0];
+  return { x:(e.clientX-r.left)*(paintCanvas.width/r.width), y:(e.clientY-r.top)*(paintCanvas.height/r.height) };
+}
+
+paintCanvas.addEventListener('pointerdown', e=>{drawing=true;const pos=getPos(e);pctx.beginPath();pctx.moveTo(pos.x,pos.y);});
+paintCanvas.addEventListener('pointermove', e=>{if(!drawing) return;const pos=getPos(e);pctx.lineTo(pos.x,pos.y);pctx.strokeStyle=eraser?'#ffffff':brushColor;pctx.lineWidth=brushSize;pctx.lineCap='round';pctx.lineJoin='round';pctx.stroke();});
+paintCanvas.addEventListener('pointerup', ()=>drawing=false);
+paintCanvas.addEventListener('pointerleave', ()=>drawing=false);
+paintCanvas.addEventListener('touchstart', e=>{ e.preventDefault(); paintCanvas.dispatchEvent(new PointerEvent('pointerdown', e.touches[0])); });
+paintCanvas.addEventListener('touchmove', e=>{ e.preventDefault(); paintCanvas.dispatchEvent(new PointerEvent('pointermove', e.touches[0])); });
+paintCanvas.addEventListener('touchend', e=>{ e.preventDefault(); paintCanvas.dispatchEvent(new PointerEvent('pointerup', e.changedTouches[0])); });
+
+function modeErase(){ eraser=true; }
+function clearCanvas(){ pctx.clearRect(0,0,paintCanvas.width,paintCanvas.height); if(baseImage)pctx.drawImage(baseImage,0,0,paintCanvas.width,paintCanvas.height); }
+function downloadCanvas() {
+  if (!paintCanvas) return;
+  // Crear un canvas temporal para combinar la imagen base y las pinturas
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = paintCanvas.width;
+  tempCanvas.height = paintCanvas.height;
+  const tempCtx = tempCanvas.getContext('2d');
+
+  // Dibujar la imagen base primero
+  if (baseImage) tempCtx.drawImage(baseImage, 0, 0, paintCanvas.width, paintCanvas.height);
+
+  // Dibujar lo que se pintó encima
+  tempCtx.drawImage(paintCanvas, 0, 0);
+
+  // Descargar
+  const link = document.createElement('a');
+  link.download = 'arte_tierno.png';
+  link.href = tempCanvas.toDataURL('image/png');
+  link.click();
+}
+
+// ===== ROMPECABEZAS =====
+
+let puzzleImg = null;
+const puzzleCanvas = document.getElementById('puzzleCanvas');
+const pzCtx = puzzleCanvas.getContext('2d');
+let tiles = [], rows = 3, cols = 3, sw, sh;
+
+// Selección de imagen
+function selectPuzzleImage(imgElem){
+  document.querySelectorAll('#puzzleOptions img').forEach(i=>i.classList.remove('selected'));
+  imgElem.classList.add('selected');
+
+  const img = new Image();
+  img.onload = function() { 
+    puzzleImg = img; 
+    drawEmptyGrid(); 
+  }
+  img.src = imgElem.src;
+}
+
+// Dibuja solo el grid vacío
+function drawEmptyGrid(){
+  pzCtx.clearRect(0,0,puzzleCanvas.width,puzzleCanvas.height);
+  pzCtx.fillStyle = "#fff";
+  pzCtx.fillRect(0,0,puzzleCanvas.width,puzzleCanvas.height);
+
+  pzCtx.strokeStyle = "#ff8fb6";
+  pzCtx.lineWidth = 2;
+
+  for(let r=0; r<=rows; r++){
+    pzCtx.beginPath();
+    pzCtx.moveTo(0, r*puzzleCanvas.height/rows);
+    pzCtx.lineTo(puzzleCanvas.width, r*puzzleCanvas.height/rows);
+    pzCtx.stroke();
+  }
+  for(let c=0; c<=cols; c++){
+    pzCtx.beginPath();
+    pzCtx.moveTo(c*puzzleCanvas.width/cols, 0);
+    pzCtx.lineTo(c*puzzleCanvas.width/cols, puzzleCanvas.height);
+    pzCtx.stroke();
+  }
+}
+
+// Crear piezas debajo del canvas
+function createPuzzle(){
+  if(!puzzleImg) return alert('Elige una imagen primero');
+
+  rows = parseInt(document.getElementById('puzzleRows').value || 3);
+  cols = parseInt(document.getElementById('puzzleCols').value || 3);
+
+  drawEmptyGrid();
+
+  sw = Math.floor(puzzleCanvas.width/cols);
+  sh = Math.floor(puzzleCanvas.height/rows);
+
+  tiles = [];
+  const piecesContainer = document.getElementById('puzzlePieces');
+  piecesContainer.innerHTML = '';
+
+  for(let r=0; r<rows; r++){
+    for(let c=0; c<cols; c++){
+      const tile = document.createElement('canvas');
+      tile.width = sw;
+      tile.height = sh;
+      const ctx = tile.getContext('2d');
+
+      // Dibuja la pieza de la imagen
+    ctx.drawImage(
+  puzzleImg,
+  c * (puzzleImg.width / cols),   // x de la subimagen
+  r * (puzzleImg.height / rows),  // y de la subimagen
+  puzzleImg.width / cols,         // ancho de la subimagen
+  puzzleImg.height / rows,        // alto de la subimagen
+  0, 0, sw, sh                    // destino en el canvas de la pieza
+);
+
+      tile.dataset.r = r;
+      tile.dataset.c = c;
+      tile.draggable = true;
+
+      // Evento de arrastre
+      tile.addEventListener('dragstart', e=>{
+        e.dataTransfer.setData('text/plain', JSON.stringify({r:r,c:c}));
+        e.dataTransfer.setDragImage(tile, sw/2, sh/2);
+      });
+
+      piecesContainer.appendChild(tile);
+      tiles.push(tile);
+    }
+  }
+}
+
+// Arrastrar y soltar
+puzzleCanvas.addEventListener('dragover', e => e.preventDefault());
+
+puzzleCanvas.addEventListener('drop', e => {
+  e.preventDefault();
+
+  const rect = puzzleCanvas.getBoundingClientRect();
+  const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+  const tile = tiles.find(t=>parseInt(t.dataset.r)===data.r && parseInt(t.dataset.c)===data.c);
+  if(!tile) return;
+
+  const dropX = Math.floor((e.clientX-rect.left)/sw) * sw;
+  const dropY = Math.floor((e.clientY-rect.top)/sh) * sh;
+
+  // Solo encaja si está en la posición correcta
+  if(dropX === data.c*sw && dropY === data.r*sh){
+    pzCtx.drawImage(tile, dropX, dropY, sw, sh);
+    tile.remove();
+  } 
+  // Si no encaja, no hacemos nada; la pieza queda en el contenedor
+});
+
+
+// ===== MUSICA =====
+const bgMusic=document.getElementById('bgMusic');
+document.body.addEventListener('click', ()=>{ bgMusic.play(); }, {once:true});
+document.body.addEventListener('touchstart', ()=>{ bgMusic.play(); }, {once:true});
+</script>
+</body>
+</html>
